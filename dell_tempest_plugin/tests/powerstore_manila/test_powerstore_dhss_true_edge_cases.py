@@ -429,12 +429,17 @@ class TestPowerStoreDHSSFalseCompat(_DHSSEdgeBase):
         self.assertEqual((share['size']) * GIB,
                          self.ps_fs(name)['size_total'])
 
-    def test_dhss_false_share_type_rejects_share_network(self):
+    def test_dhss_false_share_type_with_share_network_ends_in_error(self):
+        before = self.ps_nas_names()
         sn = self.new_share_network()
-        self.assertRaises(
-            lib_exc.BadRequest, self.shares_client.create_share,
-            share_protocol='NFS', size=self.TEST_SIZE,
-            share_type_id=self.false_type['id'], share_network_id=sn['id'])
+        share = self.create_share(
+            'NFS', sn['id'], share_type_id=self.false_type['id'],
+            wait=False)
+        self.track_share(share['id'])
+        share = self.wait_share_status_any(share['id'], ('error',))
+        self.assertFalse(share.get('share_server_id'))
+        self.assertEqual([], self.servers_for(sn['id']))
+        self.assertEqual(before, self.ps_nas_names())
 
     def test_dhss_false_backend_reports_static_server_capabilities(self):
         pools = self.shares_client.list_pools(detail=True)['pools']
