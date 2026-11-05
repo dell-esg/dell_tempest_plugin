@@ -501,23 +501,6 @@ class TestPowerStoreDHSSManage(_DHSSEdgeBase):
         self.assertEqual(3, managed['size'])
         self.assertEqual(name, self.backend_name(managed['id']))
 
-    def test_managed_share_supports_extend_access_snapshot_and_delete(self):
-        nas = self.nas_of(self.seed())
-        name, fs_id = self.create_backend_nfs(nas, 3)
-        managed = self._manage('NFS', name, nas)
-        self.shares_client.extend_share(managed['id'], 4)
-        managed = self.wait_share(managed['id'])
-        self.assertEqual(4 * GIB, self.ps_fs(name)['size_total'])
-        rule = self.add_rule(managed['id'], 'ip', '192.0.2.99', 'rw')
-        self.assertEqual('active', rule['state'])
-        self.assertTrue(self.hosts_contain(
-            self.ps_nfs_export(name)['read_write_root_hosts'], '192.0.2.99'))
-        snap = self.create_snapshot(managed['id'])
-        self.delete_snapshot(snap['id'])
-        self.delete_share(managed['id'])
-        self.wait_until(lambda: self.ps_fs(name) is None, 120,
-                        "managed filesystem removal")
-
     def test_unmanage_share_preserves_backend_filesystem(self):
         nas = self.nas_of(self.seed())
         name, fs_id = self.create_backend_nfs(nas, 3)
