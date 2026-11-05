@@ -475,7 +475,11 @@ class PowerStoreDHSSBase(object):
             for snap in snaps:
                 cls.shares_client.force_delete(snap['id'],
                                                s_type='snapshots')
-            time.sleep(5)
+            end = time.time() + 120
+            while snaps and time.time() < end:
+                time.sleep(2)
+                snaps = cls.shares_client.list_snapshots_with_detail(
+                    {'share_id': share_id})['snapshots']
             cls.shares_client.force_delete(share_id)
             cls.shares_client.wait_for_resource_deletion(share_id=share_id)
         except lib_exc.NotFound:
